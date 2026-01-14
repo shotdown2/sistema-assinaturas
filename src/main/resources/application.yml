@@ -1,0 +1,180 @@
+spring:
+  application:
+    name: sistema-assinaturas
+
+  profiles:
+    active: dev  # REMOVA esta linha quando for para produção
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:assinaturas_db}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        use_sql_comments: true
+        jdbc:
+          batch_size: 20
+        order_inserts: true
+        order_updates: true
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 2
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 10
+        retry:
+          enabled: true
+          initial-interval: 1000
+          max-attempts: 3
+          multiplier: 2
+
+  cache:
+    type: redis
+    redis:
+      time-to-live: 3600000 # 1 hora
+
+# Configurações de observabilidade
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,loggers
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_URL:http://localhost:9411/api/v2/spans}
+
+# Resilience4j
+resilience4j:
+  circuitbreaker:
+    instances:
+      pagamento:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10000
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        minimum-number-of-calls: 5
+
+  retry:
+    instances:
+      pagamento:
+        max-attempts: 3
+        wait-duration: 1000
+        exponential-backoff-multiplier: 2
+        retry-exceptions:
+          - com.streaming.assinaturas.domain.exception.PagamentoException
+
+  ratelimiter:
+    instances:
+      api:
+        limit-for-period: 100
+        limit-refresh-period: 1s
+        timeout-duration: 0
+
+# Redisson (Distributed Lock)
+redisson:
+  address: redis://${REDIS_HOST:localhost}:${REDIS_PORT:6379}
+  password: ${REDIS_PASSWORD:}
+  connection-pool-size: 10
+  connection-minimum-idle-size: 5
+
+# Configurações da aplicação
+app:
+  scheduling:
+    renovacao:
+      cron: "0 0 3 * * ?" # 3h da manhã todos os dias
+      enabled: true
+
+  pagamento:
+    max-tentativas: 3
+    timeout-ms: 5000
+
+  cache:
+    ttl:
+      assinatura: 3600 # 1 hora
+      usuario: 1800 # 30 minutos
+
+  eventos:
+    exchange:
+      assinaturas: assinaturas.exchange
+    queue:
+      pagamento: pagamento.queue
+      notificacao: notificacao.queue
+      webhook: webhook.queue
+    routing-key:
+      pagamento-pendente: pagamento.pendente
+      pagamento-aprovado: pagamento.aprovado
+      pagamento-falhou: pagamento.falhou
+      assinatura-criada: assinatura.criada
+      assinatura-renovada: assinatura.renovada
+      assinatura-cancelada: assinatura.cancelada
+      assinatura-suspensa: assinatura.suspensa
+
+# Logging
+logging:
+  level:
+    root: INFO
+    com.streaming.assinaturas: DEBUG
+    org.springframework.amqp: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# SpringDoc OpenAPI
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha

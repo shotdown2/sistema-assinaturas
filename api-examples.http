@@ -1,0 +1,205 @@
+# API Examples - Sistema de Assinaturas
+# Use with IntelliJ IDEA HTTP Client or VS Code REST Client extension
+
+### Variables
+@baseUrl = http://localhost:8080/api/v1
+@usuarioId = 550e8400-e29b-41d4-a716-446655440000
+@assinaturaId = 660e8400-e29b-41d4-a716-446655440001
+
+### Health Check
+GET http://localhost:8080/actuator/health
+
+###
+###
+### USUÁRIOS
+###
+
+### 1. Criar Usuário
+POST {{baseUrl}}/usuarios
+Content-Type: application/json
+
+{
+  "nome": "Maria Silva",
+  "email": "maria.silva@email.com",
+  "cpf": "123.456.789-09"
+}
+
+### 2. Criar Usuário - CPF Inválido (Deve falhar)
+POST {{baseUrl}}/usuarios
+Content-Type: application/json
+
+{
+  "nome": "João Santos",
+  "email": "joao@email.com",
+  "cpf": "111.111.111-11"
+}
+
+### 3. Criar Usuário - Email Duplicado (Deve falhar se já existir)
+POST {{baseUrl}}/usuarios
+Content-Type: application/json
+
+{
+  "nome": "Pedro Oliveira",
+  "email": "maria.silva@email.com",
+  "cpf": "987.654.321-00"
+}
+
+###
+###
+### ASSINATURAS
+###
+
+### 4. Criar Assinatura BÁSICA
+POST {{baseUrl}}/assinaturas
+Content-Type: application/json
+
+{
+  "usuarioId": "{{usuarioId}}",
+  "plano": "BASICO"
+}
+
+### 5. Criar Assinatura PREMIUM
+POST {{baseUrl}}/assinaturas
+Content-Type: application/json
+
+{
+  "usuarioId": "{{usuarioId}}",
+  "plano": "PREMIUM"
+}
+
+### 6. Criar Assinatura FAMÍLIA
+POST {{baseUrl}}/assinaturas
+Content-Type: application/json
+
+{
+  "usuarioId": "{{usuarioId}}",
+  "plano": "FAMILIA"
+}
+
+### 7. Buscar Assinatura por ID
+GET {{baseUrl}}/assinaturas/{{assinaturaId}}
+
+### 8. Buscar Assinatura Ativa do Usuário
+GET {{baseUrl}}/assinaturas/usuario/{{usuarioId}}
+
+### 9. Alterar Plano - UPGRADE para PREMIUM
+PUT {{baseUrl}}/assinaturas/{{assinaturaId}}/plano?usuarioId={{usuarioId}}&novoPlano=PREMIUM
+
+### 10. Alterar Plano - UPGRADE para FAMÍLIA
+PUT {{baseUrl}}/assinaturas/{{assinaturaId}}/plano?usuarioId={{usuarioId}}&novoPlano=FAMILIA
+
+### 11. Alterar Plano - DOWNGRADE para BÁSICO
+PUT {{baseUrl}}/assinaturas/{{assinaturaId}}/plano?usuarioId={{usuarioId}}&novoPlano=BASICO
+
+### 12. Renovar Assinatura Manualmente
+POST {{baseUrl}}/assinaturas/{{assinaturaId}}/renovar
+
+### 13. Cancelar Assinatura
+DELETE {{baseUrl}}/assinaturas/{{assinaturaId}}?usuarioId={{usuarioId}}
+
+###
+###
+### CENÁRIOS DE ERRO
+###
+
+### 14. Criar Assinatura - Usuário Não Existe (Deve falhar)
+POST {{baseUrl}}/assinaturas
+Content-Type: application/json
+
+{
+  "usuarioId": "00000000-0000-0000-0000-000000000000",
+  "plano": "PREMIUM"
+}
+
+### 15. Criar Segunda Assinatura - Usuário Já Tem Assinatura Ativa (Deve falhar)
+POST {{baseUrl}}/assinaturas
+Content-Type: application/json
+
+{
+  "usuarioId": "{{usuarioId}}",
+  "plano": "BASICO"
+}
+
+### 16. Alterar Plano - Usuário Errado (Deve falhar)
+PUT {{baseUrl}}/assinaturas/{{assinaturaId}}/plano?usuarioId=00000000-0000-0000-0000-000000000000&novoPlano=PREMIUM
+
+### 17. Buscar Assinatura Inexistente (Deve falhar)
+GET {{baseUrl}}/assinaturas/00000000-0000-0000-0000-000000000000
+
+###
+###
+### MÉTRICAS E MONITORAMENTO
+###
+
+### 18. Health Check
+GET http://localhost:8080/actuator/health
+
+### 19. Métricas Prometheus
+GET http://localhost:8080/actuator/prometheus
+
+### 20. Info da Aplicação
+GET http://localhost:8080/actuator/info
+
+### 21. Loggers
+GET http://localhost:8080/actuator/loggers
+
+###
+###
+### SWAGGER/OPENAPI
+###
+
+### 22. API Docs JSON
+GET http://localhost:8080/api-docs
+
+### 23. Swagger UI (Abrir no navegador)
+# http://localhost:8080/swagger-ui.html
+
+###
+###
+### FLUXO COMPLETO
+###
+
+### FLUXO 1: Criar Usuário → Criar Assinatura → Alterar Plano → Cancelar
+
+# 1. Criar usuário
+POST {{baseUrl}}/usuarios
+Content-Type: application/json
+
+{
+  "nome": "Carlos Mendes",
+  "email": "carlos@email.com",
+  "cpf": "456.789.123-45"
+}
+
+### Copiar o usuarioId retornado e usar abaixo
+
+# 2. Criar assinatura BÁSICA
+POST {{baseUrl}}/assinaturas
+Content-Type: application/json
+
+{
+  "usuarioId": "{{usuarioId}}",
+  "plano": "BASICO"
+}
+
+### Copiar o assinaturaId retornado e usar abaixo
+
+# 3. Fazer UPGRADE para PREMIUM
+PUT {{baseUrl}}/assinaturas/{{assinaturaId}}/plano?usuarioId={{usuarioId}}&novoPlano=PREMIUM
+
+###
+
+# 4. Fazer UPGRADE para FAMÍLIA
+PUT {{baseUrl}}/assinaturas/{{assinaturaId}}/plano?usuarioId={{usuarioId}}&novoPlano=FAMILIA
+
+###
+
+# 5. Cancelar assinatura
+DELETE {{baseUrl}}/assinaturas/{{assinaturaId}}?usuarioId={{usuarioId}}
+
+###
+
+# 6. Verificar status após cancelamento (deve permitir uso até data_expiracao)
+GET {{baseUrl}}/assinaturas/{{assinaturaId}}
+
+###
