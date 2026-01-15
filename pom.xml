@@ -115,14 +115,11 @@
         </dependency>
 
         <!-- Redisson para Distributed Lock -->
-        <!-- Comentado temporariamente para desenvolvimento sem Redis -->
-        <!--
         <dependency>
             <groupId>org.redisson</groupId>
             <artifactId>redisson-spring-boot-starter</artifactId>
             <version>3.25.2</version>
         </dependency>
-        -->
 
         <!-- ShedLock para Scheduled Task Locking -->
         <dependency>
@@ -137,14 +134,11 @@
             <version>${shedlock.version}</version>
         </dependency>
 
-        <!-- Comentado temporariamente para desenvolvimento sem Redis -->
-        <!--
         <dependency>
             <groupId>net.javacrumbs.shedlock</groupId>
             <artifactId>shedlock-provider-redis-spring</artifactId>
             <version>${shedlock.version}</version>
         </dependency>
-        -->
 
         <!-- Micrometer para métricas -->
         <dependency>

@@ -50,7 +50,7 @@ class CriarAssinaturaUseCaseImplTest {
     @BeforeEach
     void setUp() {
         usuarioId = UUID.randomUUID();
-        usuario = Usuario.criar("João Silva", "joao@email.com", "123.456.789-00");
+        usuario = Usuario.criar("João Silva", "joao@email.com", "111.444.777-35");
     }
 
     @Test
